@@ -7,6 +7,7 @@ const recordButton = document.getElementById("record-button");
 
 let lastAssistantReply = "";
 let recognition = null;
+let isSending = false;
 
 function addMessage(message, sender) {
   const item = document.createElement("div");
@@ -17,13 +18,15 @@ function addMessage(message, sender) {
   return item;
 }
 
+// WEEREZA OBUBAKA
 async function sendMessage() {
   const message = input.value.trim();
 
-  if (!message || sendButton.disabled) return;
+  if (!message || isSending) return;
 
   addMessage(message, "user-message");
   input.value = "";
+  isSending = true;
   sendButton.disabled = true;
 
   const thinking = addMessage(
@@ -43,7 +46,13 @@ async function sendMessage() {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || "Gemini request failed.");
+      throw new Error(
+        `${data.error || "Gemini request failed."} | Status: ${data.status || response.status} | ${data.details || ""}`
+      );
+    }
+
+    if (typeof data.reply !== "string" || !data.reply.trim()) {
+      throw new Error("Rashid AI tezzizza kyakuddamu.");
     }
 
     lastAssistantReply = data.reply;
@@ -51,26 +60,31 @@ async function sendMessage() {
 
   } catch (error) {
     thinking.textContent =
-      "Nsobodde okufuna ekizibu mu kuyunga ku Rashid AI. Ddamu ogezeeko.";
+      "Rashid AI Error: " + error.message;
+
   } finally {
+    isSending = false;
     sendButton.disabled = false;
     input.focus();
     chatBox.scrollTop = chatBox.scrollHeight;
   }
 }
 
-// WEEREZA
+// BUTTON YA WEEREZA
 sendButton.addEventListener("click", sendMessage);
 
+// ENTER KU KEYBOARD
 input.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
+    event.preventDefault();
     sendMessage();
   }
 });
 
 // KWATA EDDOBOOZI
 const SpeechRecognition =
-  window.SpeechRecognition || window.webkitSpeechRecognition;
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
 
 if (SpeechRecognition && recordButton) {
   recognition = new SpeechRecognition();
@@ -85,21 +99,23 @@ if (SpeechRecognition && recordButton) {
       recordButton.textContent = "Nkuwuliriza...";
     } catch (error) {
       addMessage(
-        "Microphone ekyakozesebwa oba tesobodde kutandika. Ddamu ogezeeko.",
+        "Microphone tesobodde kutandika. Ddamu ogezeeko.",
         "ai-message"
       );
     }
   });
 
   recognition.onresult = (event) => {
-    const transcript = event.results[0][0].transcript;
+    const transcript =
+      event.results[0][0].transcript;
+
     input.value = transcript;
     input.focus();
   };
 
-  recognition.onerror = (event) => {
+  recognition.onerror = () => {
     addMessage(
-      "Eddoboozi teriwuliddwa. Kebera microphone permission n'ogera nate.",
+      "Eddoboozi teriwuliddwa. Kebera microphone permission.",
       "ai-message"
     );
   };
@@ -111,18 +127,18 @@ if (SpeechRecognition && recordButton) {
 } else if (recordButton) {
   recordButton.addEventListener("click", () => {
     addMessage(
-      "Safari yo eyinza obutawagira speech recognition. Kozesa okuwandiika mu kasanduuko.",
+      "Safari yo eyinza obutawagira speech recognition. Wandiika obubaka bwo.",
       "ai-message"
     );
   });
 }
 
-// YOGERA
+// SOMA EKY'OKUDDAMU MU DDOBOOZI
 if ("speechSynthesis" in window && voiceButton) {
   voiceButton.addEventListener("click", () => {
     if (!lastAssistantReply) {
       addMessage(
-        "Sooka osobole okufuna eky'okuddamu okuva eri Rashid AI.",
+        "Sooka ofune eky'okuddamu okuva eri Rashid AI.",
         "ai-message"
       );
       return;
@@ -143,24 +159,25 @@ if ("speechSynthesis" in window && voiceButton) {
 
       if (!selectedVoice) {
         addMessage(
-          "Eddoboozi ly'Oluganda terirabika ku kyuma kino. Osobola okusoma eky'okuddamu ku screen.",
+          "Eddoboozi ly'Oluganda terirabika ku kyuma kino. Soma eky'okuddamu ku screen.",
           "ai-message"
         );
         return;
       }
     } else {
-      selectedVoice = voices.find(
-        voice => voice.lang.toLowerCase() === "en-UG"
-      ) || voices.find(
-        voice => voice.lang.toLowerCase().startsWith("en")
-      );
+      selectedVoice =
+        voices.find(
+          voice => voice.lang.toLowerCase() === "en-UG"
+        ) ||
+        voices.find(
+          voice => voice.lang.toLowerCase().startsWith("en")
+        );
     }
 
     window.speechSynthesis.cancel();
 
-    const speech = new SpeechSynthesisUtterance(
-      lastAssistantReply
-    );
+    const speech =
+      new SpeechSynthesisUtterance(lastAssistantReply);
 
     if (selectedVoice) {
       speech.voice = selectedVoice;
@@ -174,15 +191,20 @@ if ("speechSynthesis" in window && voiceButton) {
 // SERVICE WORKER
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
+    navigator.serviceWorker
+      .register("./service-worker.js")
       .catch((error) => {
-        console.log("Service worker registration failed:", error);
+        console.log(
+          "Service worker registration failed:",
+          error
+        );
       });
   });
 }
 
-// GREETING
+// OBUBAKA OBUSOOKA
 addMessage(
   "Assalamu alaykum! Nze Rashid AI. Nnyinza ntya okukuyamba?",
   "ai-message"
 );
+
