@@ -1,27 +1,26 @@
 
 export default {
   async fetch(request, env) {
-    const cors = {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type"
-    };
+    const url = new URL(request.url);
 
-    if (request.method === "OPTIONS") {
-      return new Response(null, { headers: cors });
+    if (url.pathname !== "/api/chat") {
+      return Response.json(
+        { error: "API route not found." },
+        { status: 404 }
+      );
     }
 
     if (request.method !== "POST") {
       return Response.json(
         { error: "Use POST to chat with Rashid AI." },
-        { status: 405, headers: cors }
+        { status: 405 }
       );
     }
 
     if (!env.GEMINI_API_KEY) {
       return Response.json(
         { error: "Gemini API key is not configured." },
-        { status: 500, headers: cors }
+        { status: 500 }
       );
     }
 
@@ -32,14 +31,14 @@ export default {
       if (typeof message !== "string" || !message.trim()) {
         return Response.json(
           { error: "Please enter a message." },
-          { status: 400, headers: cors }
+          { status: 400 }
         );
       }
 
       if (message.length > 10000) {
         return Response.json(
           { error: "Message is too long." },
-          { status: 413, headers: cors }
+          { status: 413 }
         );
       }
 
@@ -70,21 +69,22 @@ export default {
       if (!response.ok) {
         return Response.json(
           { error: "Gemini service request failed." },
-          { status: 502, headers: cors }
+          { status: 502 }
         );
       }
 
       const reply =
         data.candidates?.[0]?.content?.parts
           ?.map(part => part.text || "")
-          .join("") || "Sorry, I could not generate a reply.";
+          .join("") ||
+        "Sorry, I could not generate a reply.";
 
-      return Response.json({ reply }, { headers: cors });
+      return Response.json({ reply });
 
     } catch (error) {
       return Response.json(
         { error: "Unable to process your message." },
-        { status: 500, headers: cors }
+        { status: 500 }
       );
     }
   }
