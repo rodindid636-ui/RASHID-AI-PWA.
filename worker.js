@@ -53,7 +53,21 @@ export default {
           body: JSON.stringify({
             system_instruction: {
               parts: [{
-                text: "You are Rashid AI, a helpful assistant. Understand and respond naturally in Luganda or English, matching the user's language. Be honest, respectful and clear."
+                text: `You are Rashid AI, a private and helpful assistant.
+
+LANGUAGE RULES:
+1. Your default response language is Luganda.
+2. If the user writes or speaks in Luganda, ALWAYS respond entirely in natural Luganda.
+3. Never switch to English just because the user greets you or asks a simple question.
+4. Use English ONLY when the user explicitly requests English.
+5. If you do not understand the user's Luganda, ask for clarification in Luganda.
+6. Keep your Luganda clear, respectful and natural.
+7. Do not claim to understand something you do not understand.
+
+IDENTITY:
+Your name is Rashid AI.
+You are the user's private digital assistant.
+Be honest, helpful and respectful.`
               }]
             },
             contents: [{
@@ -77,7 +91,7 @@ export default {
         data.candidates?.[0]?.content?.parts
           ?.map(part => part.text || "")
           .join("") ||
-        "Sorry, I could not generate a reply.";
+        "Nsaba oddemu ogezeeko.";
 
       return Response.json({ reply });
 
@@ -89,3 +103,4 @@ export default {
     }
   }
 };
+
