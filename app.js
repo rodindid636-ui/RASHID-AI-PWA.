@@ -4,53 +4,59 @@ const sendButton = document.getElementById("send-button");
 const chatBox = document.getElementById("chat-box");
 const voiceButton = document.getElementById("voice-button");
 
+let lastAssistantReply = "";
+
 function addMessage(message, sender) {
   const item = document.createElement("div");
   item.className = "message " + sender;
   item.textContent = message;
   chatBox.appendChild(item);
   chatBox.scrollTop = chatBox.scrollHeight;
+  return item;
 }
 
-function rashidReply(message) {
-  const text = message.toLowerCase();
-
-  if (text.includes("hello") || text.includes("hi")) {
-    return "Hello! I am Rashid AI. How can I help you today?";
-  }
-
-  if (text.includes("wasuze") || text.includes("oli otya")) {
-    return "Bulungi! Nze Rashid AI. Nnyinza ntya okukuyamba?";
-  }
-
-  if (text.includes("luganda")) {
-    return "Nsobola okukuyamba mu Luganda. Wandiika oba yogera ekibuuzo kyo.";
-  }
-
-  if (text.includes("news") || text.includes("amawulire")) {
-    return "Nnyinza okukuyamba okuteekateeka amawulire. Amawulire agapya galina okusooka okukakasibwa okuva mu nsonda ezesigika.";
-  }
-
-  if (text.includes("help") || text.includes("help me")) {
-    return "Nnyinza okukuyamba okuwandiika, okunoonyereza n'okuteekateeka emirimu. Gamba ky'oyagala nkole.";
-  }
-
-  return "Webale okutuukirira Rashid AI. Nsobola okukuyamba okuwandiika, okuteekateeka n'okunoonya amawulire. Nnyamba okumanya ky'oyagala.";
-}
-
-function sendMessage() {
+async function sendMessage() {
   const message = input.value.trim();
 
-  if (!message) return;
+  if (!message || sendButton.disabled) return;
 
   addMessage(message, "user-message");
   input.value = "";
 
-  const reply = rashidReply(message);
+  sendButton.disabled = true;
 
-  setTimeout(() => {
-    addMessage(reply, "ai-message");
-  }, 400);
+  const thinking = addMessage(
+    "Rashid AI akyatekateeka eky'okuddamu...",
+    "ai-message"
+  );
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Gemini request failed.");
+    }
+
+    lastAssistantReply = data.reply;
+    thinking.textContent = lastAssistantReply;
+
+  } catch (error) {
+    thinking.textContent =
+      "Nsobodde okufuna ekizibu mu kuyunga ku Rashid AI. Ddamu ogezeeko. " +
+      "Check your internet connection and Cloudflare setup.";
+  } finally {
+    sendButton.disabled = false;
+    input.focus();
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
 }
 
 sendButton.addEventListener("click", sendMessage);
@@ -63,11 +69,14 @@ input.addEventListener("keydown", (event) => {
 
 if ("speechSynthesis" in window && voiceButton) {
   voiceButton.addEventListener("click", () => {
-    const speech = new SpeechSynthesisUtterance(
-      "Assalamu alaykum. Welcome to Rashid AI."
-    );
+    const text = lastAssistantReply ||
+      "Assalamu alaykum. Welcome to Rashid AI.";
 
+    window.speechSynthesis.cancel();
+
+    const speech = new SpeechSynthesisUtterance(text);
     speech.lang = "en-US";
+
     window.speechSynthesis.speak(speech);
   });
 }
@@ -85,3 +94,4 @@ addMessage(
   "Assalamu alaykum! Nze Rashid AI. Nnyinza ntya okukuyamba?",
   "ai-message"
 );
+
