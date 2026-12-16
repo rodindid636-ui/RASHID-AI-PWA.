@@ -1,16 +1,42 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="lg">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101827">
-  <meta name="description" content="Private Rashid AI assistant">
-  <link rel="manifest" href="manifest.json">
+  <meta name="description" content="Private Rashid AI Assistant">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./style.css">
   <title>RASHID AI</title>
 </head>
 <body>
-  <h1>RASHID AI</h1>
-  <p>Assalamu alaykum. Nze Rashid AI.</p>
-  <p>Omuyambi wo ow'obwannannyini.</p>
+  <main class="app">
+    <header>
+      <h1>RASHID AI</h1>
+      <p>Assalamu alaykum. Nze Rashid AI.</p>
+      <p>Omuyambi wo ow'obwannannyini.</p>
+    </header>
+
+    <section id="chat-box" class="chat-box" aria-live="polite">
+      <div class="message assistant">
+        Assalamu alaykum! Nnyamba ntya leero?
+      </div>
+    </section>
+
+    <div class="controls">
+      <input id="user-input" type="text"
+        placeholder="Wandiika obubaka bwo..."
+        aria-label="Obubaka bwo">
+      <button id="send-button">Weereza</button>
+    </div>
+
+    <button id="voice-button">Yogera</button>
+
+    <footer>RASHID AI — Omuyambi wo ow'obwannannyini</footer>
+  </main>
+
+  <script src="./app.js"></script>
 </body>
 </html>
+
