@@ -1,0 +1,13 @@
+
+{
+  "name": "RASHID AI",
+  "short_name": "RASHID AI",
+  "description": "Private AI assistant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101827",
+  "theme_color": "#101827",
+  "icons": []
+}
