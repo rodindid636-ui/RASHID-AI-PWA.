@@ -9,6 +9,7 @@ let lastAssistantReply = "";
 let recognition = null;
 let isSending = false;
 
+// OKULAGA OBUBAKA MU CHAT
 function addMessage(message, sender) {
   const item = document.createElement("div");
   item.className = "message " + sender;
@@ -18,7 +19,7 @@ function addMessage(message, sender) {
   return item;
 }
 
-// WEEREZA OBUBAKA
+// WEEREZA OBUBAKA ERI RASHID AI
 async function sendMessage() {
   const message = input.value.trim();
 
@@ -51,7 +52,10 @@ async function sendMessage() {
       );
     }
 
-    if (typeof data.reply !== "string" || !data.reply.trim()) {
+    if (
+      typeof data.reply !== "string" ||
+      !data.reply.trim()
+    ) {
       throw new Error("Rashid AI tezzizza kyakuddamu.");
     }
 
@@ -91,37 +95,47 @@ if (SpeechRecognition && recordButton) {
 
   recognition.lang = "lg-UG";
   recognition.continuous = false;
-  recognition.interimResults = false;
+  recognition.interimResults = true;
 
   recordButton.addEventListener("click", () => {
     try {
       recognition.start();
       recordButton.textContent = "Nkuwuliriza...";
+      recordButton.disabled = true;
     } catch (error) {
       addMessage(
-        "Microphone tesobodde kutandika. Ddamu ogezeeko.",
+        "Eddoboozi teritandise. Ddamu ogezeeko.",
         "ai-message"
       );
     }
   });
 
   recognition.onresult = (event) => {
-    const transcript =
-      event.results[0][0].transcript;
+    let transcript = "";
 
-    input.value = transcript;
-    input.focus();
+    for (
+      let i = 0;
+      i < event.results.length;
+      i++
+    ) {
+      transcript += event.results[i][0].transcript;
+    }
+
+    input.value = transcript.trim();
   };
 
-  recognition.onerror = () => {
+  recognition.onerror = (event) => {
     addMessage(
-      "Eddoboozi teriwuliddwa. Kebera microphone permission.",
+      "Ensobi mu kuwuliriza: " + event.error +
+      ". Kebera olukusa lwa microphone.",
       "ai-message"
     );
   };
 
   recognition.onend = () => {
-    recordButton.textContent = "Kwata Eddoboozi";
+    recordButton.textContent = "Yogera";
+    recordButton.disabled = false;
+    input.focus();
   };
 
 } else if (recordButton) {
@@ -207,4 +221,3 @@ addMessage(
   "Assalamu alaykum! Nze Rashid AI. Nnyinza ntya okukuyamba?",
   "ai-message"
 );
-
