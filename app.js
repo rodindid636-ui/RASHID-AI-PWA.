@@ -8,27 +8,93 @@ const recordButton = document.getElementById("record-button");
 let lastAssistantReply = "";
 let recognition = null;
 let isSending = false;
+let voiceTranscript = "";
+let speakAfterReply = false;
 
 // OKULAGA OBUBAKA MU CHAT
 function addMessage(message, sender) {
   const item = document.createElement("div");
   item.className = "message " + sender;
   item.textContent = message;
-  chatBox.appendChild(item);
-  chatBox.scrollTop = chatBox.scrollHeight;
+
+  if (chatBox) {
+    chatBox.appendChild(item);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
   return item;
 }
 
+// OKUSOMA EKY'OKUDDAMU MU DDOBOOZI
+function speakReply(message) {
+  if (!("speechSynthesis" in window)) {
+    addMessage(
+      "iPhone eno tewagira kusoma bubaka mu ddoboozi.",
+      "ai-message"
+    );
+    return;
+  }
+
+  const voices = window.speechSynthesis.getVoices();
+
+  const isLuganda =
+    /\b(nze|nnyinza|okuyamba|oluganda|gyebale|webale|nkuyambe|ekibuuzo|ekyo|kyange|tukole)\b/i
+      .test(message);
+
+  let selectedVoice;
+
+  if (isLuganda) {
+    selectedVoice = voices.find(
+      voice => voice.lang.toLowerCase().startsWith("lg")
+    );
+
+    if (!selectedVoice) {
+      addMessage(
+        "Eky'okuddamu kiri wano ku screen. iPhone yo terina ddoboozi lya Luganda erisangiddwa.",
+        "ai-message"
+      );
+      return;
+    }
+  } else {
+    selectedVoice =
+      voices.find(
+        voice => voice.lang.toLowerCase() === "en-UG"
+      ) ||
+      voices.find(
+        voice => voice.lang.toLowerCase().startsWith("en")
+      );
+  }
+
+  window.speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(message);
+
+  if (selectedVoice) {
+    speech.voice = selectedVoice;
+    speech.lang = selectedVoice.lang;
+  }
+
+  window.speechSynthesis.speak(speech);
+}
+
 // WEEREZA OBUBAKA ERI RASHID AI
-async function sendMessage() {
-  const message = input.value.trim();
+async function sendMessage(messageOverride = null, readReply = false) {
+  const message = (
+    messageOverride !== null
+      ? messageOverride
+      : input.value
+  ).trim();
 
   if (!message || isSending) return;
 
   addMessage(message, "user-message");
-  input.value = "";
+
+  if (input) input.value = "";
+
   isSending = true;
-  sendButton.disabled = true;
+
+  if (sendButton) sendButton.disabled = true;
+  if (recordButton) recordButton.disabled = true;
 
   const thinking = addMessage(
     "Rashid AI akyatekateeka eky'okuddamu...",
@@ -48,7 +114,7 @@ async function sendMessage() {
 
     if (!response.ok) {
       throw new Error(
-        `${data.error || "Gemini request failed."} | Status: ${data.status || response.status} | ${data.details || ""}`
+        data.error || "Wabaddewo ekizibu mu kufuna eky'okuddamu."
       );
     }
 
@@ -59,8 +125,12 @@ async function sendMessage() {
       throw new Error("Rashid AI tezzizza kyakuddamu.");
     }
 
-    lastAssistantReply = data.reply;
+    lastAssistantReply = data.reply.trim();
     thinking.textContent = lastAssistantReply;
+
+    if (readReply) {
+      speakReply(lastAssistantReply);
+    }
 
   } catch (error) {
     thinking.textContent =
@@ -68,24 +138,34 @@ async function sendMessage() {
 
   } finally {
     isSending = false;
-    sendButton.disabled = false;
-    input.focus();
-    chatBox.scrollTop = chatBox.scrollHeight;
+
+    if (sendButton) sendButton.disabled = false;
+    if (recordButton) recordButton.disabled = false;
+
+    if (chatBox) {
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
   }
 }
 
 // BUTTON YA WEEREZA
-sendButton.addEventListener("click", sendMessage);
+if (sendButton) {
+  sendButton.addEventListener("click", () => {
+    sendMessage();
+  });
+}
 
 // ENTER KU KEYBOARD
-input.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
-    event.preventDefault();
-    sendMessage();
-  }
-});
+if (input) {
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      sendMessage();
+    }
+  });
+}
 
-// KWATA EDDOBOOZI
+// OKUWULIRIZA EDDOBOOZI
 const SpeechRecognition =
   window.SpeechRecognition ||
   window.webkitSpeechRecognition;
@@ -95,14 +175,25 @@ if (SpeechRecognition && recordButton) {
 
   recognition.lang = "lg-UG";
   recognition.continuous = false;
-  recognition.interimResults = true;
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
 
   recordButton.addEventListener("click", () => {
+    if (isSending) return;
+
+    voiceTranscript = "";
+    speakAfterReply = true;
+
     try {
       recognition.start();
+
       recordButton.textContent = "Nkuwuliriza...";
       recordButton.disabled = true;
+
     } catch (error) {
+      recordButton.disabled = false;
+      recordButton.textContent = "Yogera";
+
       addMessage(
         "Eddoboozi teritandise. Ddamu ogezeeko.",
         "ai-message"
@@ -111,44 +202,63 @@ if (SpeechRecognition && recordButton) {
   });
 
   recognition.onresult = (event) => {
-    let transcript = "";
+    voiceTranscript = "";
 
-    for (
-      let i = 0;
-      i < event.results.length;
-      i++
-    ) {
-      transcript += event.results[i][0].transcript;
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      if (event.results[i].isFinal) {
+        voiceTranscript += event.results[i][0].transcript;
+      }
     }
 
-    input.value = transcript.trim();
+    voiceTranscript = voiceTranscript.trim();
+
+    if (input && voiceTranscript) {
+      input.value = voiceTranscript;
+    }
   };
 
   recognition.onerror = (event) => {
-    addMessage(
-      "Ensobi mu kuwuliriza: " + event.error +
-      ". Kebera olukusa lwa microphone.",
-      "ai-message"
-    );
+    speakAfterReply = false;
+
+    let message = "Wabaddewo ekizibu mu kuwuliriza.";
+
+    if (event.error === "not-allowed" ||
+        event.error === "service-not-allowed") {
+      message = "Wa Safari olukusa okukozesa microphone.";
+    } else if (event.error === "no-speech") {
+      message = "Tewabadde ddoboozi liwuliddwa. Ddamu oyogere.";
+    } else if (event.error === "language-not-supported") {
+      message = "Safari eno tewagira kuwuliriza Luganda.";
+    }
+
+    addMessage(message, "ai-message");
   };
 
   recognition.onend = () => {
     recordButton.textContent = "Yogera";
     recordButton.disabled = false;
-    input.focus();
+
+    const spokenMessage = voiceTranscript.trim();
+
+    if (spokenMessage) {
+      sendMessage(spokenMessage, speakAfterReply);
+    }
+
+    voiceTranscript = "";
+    speakAfterReply = false;
   };
 
 } else if (recordButton) {
   recordButton.addEventListener("click", () => {
     addMessage(
-      "Safari yo eyinza obutawagira speech recognition. Wandiika obubaka bwo.",
+      "Safari eno tewagira speech recognition. Osobola okuwandiika obubaka bwo.",
       "ai-message"
     );
   });
 }
 
-// SOMA EKY'OKUDDAMU MU DDOBOOZI
-if ("speechSynthesis" in window && voiceButton) {
+// BUTTON YA KUSOMA EKY'OKUDDAMU
+if (voiceButton) {
   voiceButton.addEventListener("click", () => {
     if (!lastAssistantReply) {
       addMessage(
@@ -158,47 +268,7 @@ if ("speechSynthesis" in window && voiceButton) {
       return;
     }
 
-    const voices = window.speechSynthesis.getVoices();
-
-    const isLuganda =
-      /\b(nze|nnyinza|okuyamba|oluganda|gyebale|webale|nkuyambe|ekibuuzo|ekyo|kyange)\b/i
-        .test(lastAssistantReply);
-
-    let selectedVoice;
-
-    if (isLuganda) {
-      selectedVoice = voices.find(
-        voice => voice.lang.toLowerCase().startsWith("lg")
-      );
-
-      if (!selectedVoice) {
-        addMessage(
-          "Eddoboozi ly'Oluganda terirabika ku kyuma kino. Soma eky'okuddamu ku screen.",
-          "ai-message"
-        );
-        return;
-      }
-    } else {
-      selectedVoice =
-        voices.find(
-          voice => voice.lang.toLowerCase() === "en-UG"
-        ) ||
-        voices.find(
-          voice => voice.lang.toLowerCase().startsWith("en")
-        );
-    }
-
-    window.speechSynthesis.cancel();
-
-    const speech =
-      new SpeechSynthesisUtterance(lastAssistantReply);
-
-    if (selectedVoice) {
-      speech.voice = selectedVoice;
-      speech.lang = selectedVoice.lang;
-    }
-
-    window.speechSynthesis.speak(speech);
+    speakReply(lastAssistantReply);
   });
 }
 
