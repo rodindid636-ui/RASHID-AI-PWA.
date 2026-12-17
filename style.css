@@ -97,3 +97,55 @@ footer {
   margin-top: 25px;
 }
 
+/* RASHID AI - BIG VOICE BUTTON */
+
+.controls {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.controls input {
+  min-height: 58px;
+  font-size: 17px;
+}
+
+.controls button {
+  min-height: 58px;
+  min-width: 110px;
+  font-size: 17px;
+}
+
+/* YOGERA BUTTON */
+#record-button {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  font-size: 19px;
+  font-weight: bold;
+  background: #e8bd62;
+  color: #07111f;
+  touch-action: manipulation;
+}
+
+/* BUTTON BW'EBA EKOZESIBWA */
+button:active {
+  transform: scale(0.98);
+}
+
+/* IPHONE SCREEN */
+@media (max-width: 480px) {
+  .app {
+    padding: 14px;
+  }
+
+  #record-button {
+    min-height: 68px;
+    font-size: 20px;
+  }
+}
+
